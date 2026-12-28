@@ -1,6 +1,7 @@
 """Command-line entry point."""
 
 import argparse
+import json
 from pathlib import Path
 
 from . import __version__
@@ -19,8 +20,21 @@ def main():
     render.add_argument("source", type=Path)
     render.add_argument("-o", "--output", required=True, type=Path)
     render.add_argument("--style", choices=STYLES, default="蓝图")
+    render.add_argument("--reference", type=Path, help="取色参考图、PDF 或 PPTX")
+    render.add_argument("--page", type=int, default=1, help="参考页码，从 1 开始")
+    inspect = commands.add_parser("inspect", help="读取参考稿的配色与字体")
+    inspect.add_argument("reference", type=Path)
+    inspect.add_argument("--page", type=int, default=1)
     args = parser.parse_args()
     try:
+        if getattr(args, "reference", None):
+            from .reference import LIMIT, inspect_reference
+
+            with args.reference.open("rb") as file:
+                sample = inspect_reference(file.read(LIMIT + 1), args.page)
+            if args.command == "inspect":
+                print(json.dumps(sample, ensure_ascii=False, indent=2))
+                return
         slides = parse(args.source.read_text("utf-8-sig"))
         if args.command == "outline":
             for number, slide in enumerate(slides, 1):
@@ -30,7 +44,10 @@ def main():
 
         if args.output.suffix.lower() != ".pptx":
             raise ValueError("输出文件需要 .pptx 扩展名")
-        data = powerpoint(compose_all(slides, Theme.load(STYLES[args.style])))
+        style = dict(STYLES[args.style])
+        if args.reference:
+            style.update({k: sample["theme"][k] for k in ("ink", "paper", "accent", "sea")})
+        data = powerpoint(compose_all(slides, Theme.load(style)))
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with args.output.open("xb") as destination:
             destination.write(data)
