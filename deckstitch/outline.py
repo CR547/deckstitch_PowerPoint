@@ -1,6 +1,7 @@
 """The small line-based format shared by the editor and command line."""
-from dataclasses import dataclass
+
 import re
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True)

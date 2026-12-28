@@ -1,5 +1,5 @@
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 from deckstitch.outline import parse, split_pages
 
@@ -19,8 +19,16 @@ class OutlineTest(unittest.TestCase):
         self.assertEqual(split_pages(text)[0], "# A---Z")
 
     def test_rejects_loss_of_content(self):
-        for page in ["", "正文", "## a\n## b", "## a\n- b\n> c", "## a\n- c | 101%",
-                     "## a\n- b | 20%\n- c", "# a\n- b", "## a\n" + "- x\n" * 7]:
+        for page in [
+            "",
+            "正文",
+            "## a\n## b",
+            "## a\n- b\n> c",
+            "## a\n- c | 101%",
+            "## a\n- b | 20%\n- c",
+            "# a\n- b",
+            "## a\n" + "- x\n" * 7,
+        ]:
             with self.subTest(page=page), self.assertRaisesRegex(ValueError, "第 2 页"):
                 parse("# 第一页\n---\n" + page)
 
