@@ -86,13 +86,17 @@ def direct_color(node):
     return None
 
 
-def presentation(data, number):
+def check_archive(data):
     with ZipFile(BytesIO(data)) as archive:
         if (
             len(archive.filelist) > 4000
             or sum(f.file_size for f in archive.filelist) > 128 * 1024**2
         ):
             raise ValueError("演示文稿展开后过大，请单独保存所需页面")
+
+
+def presentation(data, number):
+    check_archive(data)
     deck = Presentation(BytesIO(data))
     total = len(deck.slides)
     slide = deck.slides[at_page(number, total)]

@@ -10,6 +10,12 @@ from .outline import parse
 from .theme import STYLES, Theme
 
 
+def write_new(path, content):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("xb") as destination:
+        destination.write(content)
+
+
 def main():
     parser = argparse.ArgumentParser(prog="deckstitch", description="页序 · 从大纲制作演示文稿")
     parser.add_argument("--version", action="version", version=__version__)
@@ -28,12 +34,39 @@ def main():
     inspect = commands.add_parser("inspect", help="读取参考稿的配色与字体")
     inspect.add_argument("reference", type=Path)
     inspect.add_argument("--page", type=int, default=1)
+    for command, help_text in (
+        ("map", "读取模板中的可替换文本"),
+        ("fill", "将文字清单写入模板副本"),
+    ):
+        sub = commands.add_parser(command, help=help_text)
+        sub.add_argument("source", type=Path)
+        if command == "fill":
+            sub.add_argument("changes", type=Path)
+        sub.add_argument("-o", "--output", required=True, type=Path)
     args = parser.parse_args()
     try:
         if args.command in (None, "studio"):
             from .studio import serve
 
             return serve(getattr(args, "port", 0), not getattr(args, "no_browser", False))
+        if args.command in ("map", "fill"):
+            from .reference import LIMIT
+            from .template import describe, fill
+
+            with args.source.open("rb") as stream:
+                raw = stream.read(LIMIT + 1)
+            if args.command == "map":
+                table = describe(raw)
+                data = json.dumps(table, ensure_ascii=False, indent=2).encode()
+                extension = ".json"
+            else:
+                data = fill(raw, json.loads(args.changes.read_text("utf-8-sig")))
+                extension = ".pptx"
+            if args.output.suffix.lower() != extension:
+                raise ValueError(f"输出文件请使用 {extension} 扩展名")
+            write_new(args.output, data)
+            print(args.output)
+            return
         if getattr(args, "reference", None):
             from .reference import LIMIT, inspect_reference
 
@@ -58,9 +91,7 @@ def main():
 
         writer = presentation_html if args.output.suffix.lower() == ".html" else powerpoint
         data = writer(compose_all(slides, Theme.load(style)))
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        with args.output.open("xb") as destination:
-            destination.write(data)
+        write_new(args.output, data)
         print(f"{len(slides)} 页 · {args.output}")
     except (ValueError, OSError) as error:
         parser.exit(1, f"{error}\n")

@@ -16,6 +16,7 @@ dist/
 *.pptx
 *.pdf
 *.deck.json
+*.runs.json
 *.log
 # Editor and OS metadata
 .idea/
