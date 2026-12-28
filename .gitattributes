@@ -3,3 +3,6 @@
 *.png binary
 *.jpg binary
 *.webp binary
+
+# Preserve the upstream Git tree and the review workflow fingerprint.
+deckstitch/skills/ref-to-pptx/** -text

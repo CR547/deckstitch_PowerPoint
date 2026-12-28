@@ -23,3 +23,6 @@ dist/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Bundled upstream research references carry their own attributions.
+!deckstitch/skills/ref-to-pptx/template/research/*/reference.pdf
