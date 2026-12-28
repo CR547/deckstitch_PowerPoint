@@ -2,6 +2,8 @@
 
 用纯文本编排演示文稿。每一页用单独一行 `---` 分隔，`#` 写封面，`##` 写正文标题。用 `???` 标记只给讲者看的备注。
 
+Windows 可以双击 `Deckstitch.cmd`。其他系统可运行 `python3 start.py`。首次使用需联网安装依赖。已有 Python 环境也可以执行下面的命令。
+
 ```sh
 python -m pip install .
 python -m deckstitch
@@ -18,5 +20,9 @@ python -m unittest discover -s tests
 ```
 
 导出器会在新路径生成 16∶9 的 PPTX。文字、图形和条形图可以逐项编辑，演讲备注写在 PowerPoint 备注区。需要保留旧稿时，换一个文件名即可。
+
+## 大纲格式
+
+`@ ` 写题签，`- ` 写要点，`- 名称 | 35%` 写百分比，`> ` 写引语。图片单独写成一行 `![说明](图.png)`，与大纲放在同一目录。
 
 [阅读五页示例《潮汐来信》](deckstitch/examples/shore.md)
