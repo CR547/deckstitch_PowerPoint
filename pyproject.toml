@@ -17,9 +17,7 @@ deckstitch = "deckstitch.__main__:main"
 
 [tool.setuptools]
 packages = ["deckstitch"]
-
-[tool.setuptools.package-data]
-deckstitch = ["web/*", "examples/*.md"]
+include-package-data = false
 
 [tool.ruff]
 line-length = 100

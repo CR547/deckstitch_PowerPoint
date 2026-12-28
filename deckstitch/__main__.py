@@ -2,12 +2,59 @@
 
 import argparse
 import json
+import os
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 from . import __version__
 from .layout import compose_all
 from .outline import parse
 from .theme import STYLES, Theme
+
+
+def bundled_workflow(arguments):
+    root = (Path(__file__).resolve().parent / "skills" / "ref-to-pptx").resolve()
+    if not arguments:
+        raise ValueError(
+            "请在 workflow 后指定上游脚本和参数，例如 "
+            "python start.py workflow scripts/setup.py --check"
+        )
+    command = list(arguments)
+    prefix = Path(command[0]).name.casefold().removesuffix(".exe")
+    if prefix in ("python", "python3", "py"):
+        command.pop(0)
+        if command and command[0].casefold() in ("-3", "python", "python3"):
+            command.pop(0)
+    elif prefix in ("node", "nodejs"):
+        command.pop(0)
+    if not command or command[0].startswith("-"):
+        raise ValueError("第一项必须是随附上游 skill 的脚本路径")
+    script = (root / command[0]).resolve()
+    if not script.is_relative_to(root) or not script.is_file() or script.parent.name != "scripts":
+        raise ValueError("请指定 ref-to-pptx scripts/ 或 font-index scripts/ 内的脚本")
+    if script.suffix.lower() == ".py":
+        bundled_python = (
+            root / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        )
+        executable = str(bundled_python if bundled_python.is_file() else sys.executable)
+    elif script.suffix.lower() in (".cjs", ".mjs", ".js"):
+        executable = shutil.which("node")
+        if not executable:
+            raise ValueError("运行完整工作流需要 Node.js 20 及以上版本")
+    else:
+        raise ValueError("上游工作流只运行 .py、.js、.cjs 和 .mjs 脚本")
+    environment = {**os.environ, "PYTHONUTF8": "1"}
+    bundled_master = root / "vendor" / "ppt-master"
+    if (bundled_master / "scripts/attribution_guard.py").is_file():
+        environment.setdefault("PPT_MASTER_SKILL_DIR", str(bundled_master))
+    return subprocess.run(
+        [executable, str(script), *command[1:]],
+        cwd=root,
+        env=environment,
+        check=False,
+    ).returncode
 
 
 def write_new(path, content):
@@ -20,6 +67,10 @@ def main():
     parser = argparse.ArgumentParser(prog="deckstitch", description="页序 · 从大纲制作演示文稿")
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command")
+    workflow = commands.add_parser("workflow", help="运行完整 ref-to-pptx 工作流脚本")
+    workflow.add_argument(
+        "arguments", nargs=argparse.REMAINDER, help="上游 scripts/ 路径及原始参数"
+    )
     studio = commands.add_parser("studio", help="打开本地编辑器")
     studio.add_argument("--port", type=int, default=0, help="本地端口，默认自动选择")
     studio.add_argument("--no-browser", action="store_true", help="仅显示地址，不自动打开浏览器")
@@ -45,6 +96,8 @@ def main():
         sub.add_argument("-o", "--output", required=True, type=Path)
     args = parser.parse_args()
     try:
+        if args.command == "workflow":
+            return bundled_workflow(args.arguments)
         if args.command in (None, "studio"):
             from .studio import serve
 

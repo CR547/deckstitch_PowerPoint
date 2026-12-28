@@ -1,4 +1,4 @@
 interface:
   display_name: "Deckstitch · 页序"
-  short_description: "从参考稿提取配色，编排大纲并核对可编辑幻灯片与离线预览"
-  default_prompt: "请用 $deckstitch 参考我给的图片配色，把大纲编排成可编辑的 PPTX，并提供方便分享的 HTML 预览。"
+  short_description: "按完整工作流设计、试排、核对参考稿并交付可编辑幻灯片"
+  default_prompt: "请使用完整的 $deckstitch 工作流，核对参考稿和逐页计划，完成试排和真实 PPTX 渲染审查，再交付可编辑的幻灯片。"
