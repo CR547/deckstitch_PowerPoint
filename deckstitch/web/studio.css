@@ -383,11 +383,8 @@ main {
   gap: 16px;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
   overflow: auto;
-  align-content: center;
+  align-content: safe center;
   padding: 12px;
-}
-#grid:has(button:nth-child(9)) {
-  align-content: start;
 }
 #grid button {
   display: block;

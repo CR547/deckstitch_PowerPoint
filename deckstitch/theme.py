@@ -32,7 +32,7 @@ def contrast(a: str, b: str) -> float:
 
 
 def readable_on(background: str) -> str:
-    return max(("#101820", "#FFFFFF"), key=lambda c: contrast(background, c))
+    return max(("#000000", "#FFFFFF"), key=lambda c: contrast(background, c))
 
 
 @dataclass(frozen=True)

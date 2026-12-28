@@ -183,6 +183,7 @@ function travel(from, to) {
   restoreUI();
 }
 function editTheme(patch, field = "") {
+  if (Object.entries(patch).every(([k, v]) => doc.theme[k] === v)) return;
   checkpoint(field);
   Object.assign(doc.theme, patch);
   doc.pages.forEach((page) => (page.checked = false));
@@ -304,7 +305,7 @@ function schedule(delay = 0) {
   $("discardPhoto").hidden = !imagePattern.test(here().source);
   status();
   $("error").hidden = true;
-  $("play").disabled = $("expand").disabled = $("export").disabled = true;
+  $("play").disabled = $("expand").disabled = $("export").disabled = $("checked").disabled = true;
   const version = ++revision;
   clearTimeout(renderTimer);
   activeRender?.abort();
@@ -316,12 +317,14 @@ function schedule(delay = 0) {
       const data = await response.json();
       if (version !== revision) return;
       views = data;
+      $("canvas").removeAttribute("aria-invalid");
       draw();
-      $("play").disabled = $("expand").disabled = $("export").disabled = false;
+      $("play").disabled = $("expand").disabled = $("export").disabled = $("checked").disabled = false;
     } catch (err) {
       if (version !== revision) return;
       $("error").textContent = err.message;
       $("error").hidden = false;
+      $("canvas").setAttribute("aria-invalid", "true");
     }
   }, delay);
 }
@@ -459,7 +462,10 @@ async function sample(file, page) {
   } catch (err) {
     if (currentId === sampleId) toast(err.message);
   } finally {
-    if (currentId === sampleId) $("sample").disabled = $("drop").disabled = false;
+    if (currentId === sampleId) {
+      $("sample").disabled = $("drop").disabled = false;
+      $("refInput").value = "";
+    }
   }
 }
 function restoreUI() {
@@ -495,8 +501,11 @@ function save() {
 }
 async function output(type) {
   try {
+    const version = revision;
     const res = await request(type, payload());
-    download(await res.blob(), "." + type);
+    const data = await res.blob();
+    if (version !== revision) return toast("导出期间项目已更改，请重新导出。");
+    download(data, "." + type);
   } catch (err) {
     toast(err.message);
   }

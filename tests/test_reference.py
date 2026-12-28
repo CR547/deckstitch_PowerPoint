@@ -1,4 +1,5 @@
 import unittest
+from collections import Counter
 from io import BytesIO
 
 from PIL import Image, ImageDraw
@@ -6,7 +7,7 @@ from PIL import Image, ImageDraw
 from deckstitch.layout import compose_all
 from deckstitch.outline import parse
 from deckstitch.powerpoint import powerpoint
-from deckstitch.reference import inspect_reference
+from deckstitch.reference import derive, inspect_reference
 from deckstitch.theme import Theme, contrast
 
 
@@ -47,6 +48,12 @@ class ReferenceTest(unittest.TestCase):
         self.assertEqual(inspect_reference(deck, 2)["theme"]["paper"], style.ink)
         with self.assertRaisesRegex(ValueError, "2 页"):
             inspect_reference(deck, 3)
+
+    def test_monochrome_references_always_yield_readable_type(self):
+        for level in range(256):
+            grey = "#" + f"{level:02X}" * 3
+            theme, _ = derive(Counter({grey: 1}), grey)
+            self.assertGreaterEqual(contrast(theme["ink"], grey), 4.5)
 
     def test_choose_pdf_page(self):
         res = inspect_reference(sample("PDF"), 2)

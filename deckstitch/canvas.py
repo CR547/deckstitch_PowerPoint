@@ -108,6 +108,11 @@ class Canvas:
             return
         if len(text) > 3000:
             raise ValueError(f"{name}太长，请精简文字或拆页")
+        # Bound the work before wrapping a long pasted paragraph. If its smallest
+        # type size cannot fit even the total line width, a larger size cannot help.
+        max_lines = h // round(minimum * 1.36)
+        if estimate(text.replace("\n", "").replace(" ", ""), bold) * minimum > w * max_lines:
+            raise ValueError(f"{name}在当前版式中放不下，请精简文字或拆页")
         for pt in range(size, minimum - 1, -1):
             lines = wrap(text, w / pt, bold)
             height = len(lines) * round(pt * 1.36)

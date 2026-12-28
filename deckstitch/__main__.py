@@ -108,6 +108,8 @@ def main():
         data = writer(compose_all(slides, Theme.load(style), pictures))
         write_new(args.output, data)
         print(f"{len(slides)} 页 · {args.output}")
+    except FileExistsError as error:
+        parser.exit(1, f"文件已存在，请指定新的输出文件名 · {error.filename}\n")
     except (ValueError, OSError) as error:
         parser.exit(1, f"{error}\n")
 

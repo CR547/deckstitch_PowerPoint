@@ -53,6 +53,7 @@ def unpack(project):
         chunks.append("\n".join([page["source"].strip(), *notes]))
     if len(split_pages("\n\n---\n\n".join(chunks))) != len(pages):
         raise ValueError("项目内单页不能再分页")
+    Theme.load(project.get("theme", {}))
     return {
         "source": "\n\n---\n\n".join(chunks),
         "theme": project.get("theme", {}),
