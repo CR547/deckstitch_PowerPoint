@@ -42,12 +42,15 @@ def main():
             return
         from .powerpoint import powerpoint
 
-        if args.output.suffix.lower() != ".pptx":
-            raise ValueError("输出文件需要 .pptx 扩展名")
+        if args.output.suffix.lower() not in (".html", ".pptx"):
+            raise ValueError("输出文件需要 .html 或 .pptx 扩展名")
         style = dict(STYLES[args.style])
         if args.reference:
             style.update({k: sample["theme"][k] for k in ("ink", "paper", "accent", "sea")})
-        data = powerpoint(compose_all(slides, Theme.load(style)))
+        from .preview import presentation_html
+
+        writer = presentation_html if args.output.suffix.lower() == ".html" else powerpoint
+        data = writer(compose_all(slides, Theme.load(style)))
         args.output.parent.mkdir(parents=True, exist_ok=True)
         with args.output.open("xb") as destination:
             destination.write(data)

@@ -15,6 +15,9 @@ deckstitch = "deckstitch.__main__:main"
 [tool.setuptools]
 packages = ["deckstitch"]
 
+[tool.setuptools.package-data]
+deckstitch = ["web/*"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py310"

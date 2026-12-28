@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>$title</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#17191b;color:#eaeaea;font:14px system-ui,"Microsoft YaHei",sans-serif}
+main{min-height:calc(100vh - 66px);display:grid;place-items:center;padding:16px}
+section{width:min(100%,calc((100vh - 98px) * 16 / 9));aspect-ratio:16/9;display:none;box-shadow:0 8px 40px #0003}
+section.active,.all section{display:block}
+svg{display:block;width:100%;height:100%}
+main.all{margin:auto;max-width:1600px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:20px;align-content:center}
+.all section{width:100%;cursor:pointer}
+.all section:is(.active,:hover){outline:2px solid #9ed9c8;outline-offset:4px}
+footer{display:flex;gap:8px;align-items:center;padding:10px 3%;height:66px;position:sticky;bottom:0;background:#17191b}
+footer strong{max-width:40%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;margin-right:auto}
+output{min-width:64px;text-align:center;color:#c3c8cb;font-variant-numeric:tabular-nums}
+button{background:#2b2e31;color:inherit;font:inherit;border:0;border-radius:7px;cursor:pointer;padding:9px 14px}
+button:hover{background:#43464a}
+button:disabled{opacity:.38;cursor:default}
+:focus-visible{outline:3px solid #9ed9c8}
+:fullscreen main:not(.all){height:100vh;padding:0}
+:fullscreen main:not(.all) section{width:min(100%,calc(100vh * 16 / 9))}
+:fullscreen footer{display:none}
+@media(max-width:630px){strong{display:none}footer{justify-content:center}button{padding:9px 11px}}
+@page{size:1280px 720px;margin:0}
+@media print{
+ body{background:white;print-color-adjust:exact}
+ footer{display:none}
+ main,main.all{display:block;margin:0;padding:0}
+ section,main.all section{display:block;outline:none!important;box-shadow:none;width:100%;break-after:page}
+ section:last-child{break-after:auto}
+}
+</style>
+</head>
+<body>
+<main>$slides</main>
+<footer>
+  <strong>$title</strong>
+  <button id="prev" aria-label="上一页">←</button>
+  <output aria-live="polite"></output>
+  <button id="next" aria-label="下一页">→</button>
+  <button id="overview">总览</button>
+  <button id="full">全屏</button>
+</footer>
+<script>
+const main = document.querySelector("main");
+const slides = Array.from(main.querySelectorAll("section"));
+const previous = document.querySelector("#prev");
+const next = document.querySelector("#next");
+const overview = document.querySelector("#overview");
+const full = document.querySelector("#full");
+let current = 0;
+function show(index, all = false) {
+  current = Math.max(0, Math.min(slides.length - 1, index));
+  main.classList.toggle("all", all);
+  slides.forEach((el,i) => {
+    el.classList.toggle("active", i === current);
+    el.tabIndex = all ? 0 : -1;
+  });
+  document.querySelector("output").value = (current + 1) + " / " + slides.length;
+  previous.disabled = !current;
+  next.disabled = current === slides.length - 1;
+  overview.textContent = all ? "单页" : "总览";
+  if (all) slides[current].scrollIntoView({block:"center"});
+  else window.scrollTo(0, 0);
+}
+previous.onclick = () => show(current - 1);
+next.onclick = () => show(current + 1);
+overview.onclick = () => show(current, !main.classList.contains("all"));
+slides.forEach((el,i) => {
+  el.onclick = () => show(main.classList.contains("all") ? i : i + 1);
+  el.onkeydown = event => {
+    if (event.key === "Enter" && main.classList.contains("all")) show(i);
+  };
+});
+if (!document.fullscreenEnabled) full.hidden = true;
+full.onclick = () => {
+  show(current);
+  document.documentElement.requestFullscreen().catch(() => { full.hidden = true; });
+};
+document.addEventListener("keydown", event => {
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.key === " " && event.target.tagName === "BUTTON") return;
+  switch (event.key) {
+    case "ArrowRight": case "PageDown": case " ": show(current + 1); break;
+    case "ArrowLeft": case "PageUp": show(current - 1); break;
+    case "Home": show(0); break;
+    case "End": show(slides.length - 1); break;
+    case "Escape": show(current); break;
+    case "g": case "G": overview.click(); break;
+    default: return;
+  }
+  event.preventDefault();
+});
+show(0);
+</script>
+</body>
+</html>
