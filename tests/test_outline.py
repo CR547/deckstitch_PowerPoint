@@ -6,7 +6,7 @@ from deckstitch.outline import parse, split_pages
 
 class OutlineTest(unittest.TestCase):
     def test_sample(self):
-        sample = Path(__file__).resolve().parents[1] / "examples/shore.md"
+        sample = Path(__file__).resolve().parents[1] / "deckstitch/examples/shore.md"
         slides = parse(sample.read_text("utf-8"))
         self.assertEqual([s.kind for s in slides], ["cover", "text", "list", "bars", "quote"])
         self.assertEqual(slides[3].values, (50, 30, 20))

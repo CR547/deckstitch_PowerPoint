@@ -9,7 +9,7 @@ from deckstitch.theme import STYLES, Theme, contrast, readable_on
 
 class LayoutTest(unittest.TestCase):
     def test_every_preset_fits(self):
-        text = (Path(__file__).parents[1] / "examples/shore.md").read_text("utf-8")
+        text = (Path(__file__).parents[1] / "deckstitch/examples/shore.md").read_text("utf-8")
         for name, preset in STYLES.items():
             pages = compose_all(parse(text), Theme.load(preset))
             for page in pages:

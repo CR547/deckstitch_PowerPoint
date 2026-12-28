@@ -14,7 +14,7 @@ from deckstitch.theme import Theme
 
 class NativeSlideTest(unittest.TestCase):
     def test_roundtrip(self):
-        text = (Path(__file__).parents[1] / "examples/shore.md").read_text("utf-8")
+        text = (Path(__file__).parents[1] / "deckstitch/examples/shore.md").read_text("utf-8")
         canvases = compose_all(parse(text), Theme(motif="coast"))
         data = powerpoint(canvases)
         deck = Presentation(BytesIO(data))

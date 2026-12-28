@@ -9,6 +9,9 @@ description = "Local slide authoring for Chinese and English presentations"
 requires-python = ">=3.10"
 dependencies = ["python-pptx>=1.0.2,<2", "Pillow>=10.4,<14", "pypdfium2>=5.0,<6"]
 
+[project.optional-dependencies]
+test = ["playwright>=1.48,<2", "ruff>=0.9,<1"]
+
 [project.scripts]
 deckstitch = "deckstitch.__main__:main"
 
@@ -16,7 +19,7 @@ deckstitch = "deckstitch.__main__:main"
 packages = ["deckstitch"]
 
 [tool.setuptools.package-data]
-deckstitch = ["web/*"]
+deckstitch = ["web/*", "examples/*.md"]
 
 [tool.ruff]
 line-length = 100

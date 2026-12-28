@@ -13,7 +13,10 @@ from .theme import STYLES, Theme
 def main():
     parser = argparse.ArgumentParser(prog="deckstitch", description="页序 · 从大纲制作演示文稿")
     parser.add_argument("--version", action="version", version=__version__)
-    commands = parser.add_subparsers(dest="command", required=True)
+    commands = parser.add_subparsers(dest="command")
+    studio = commands.add_parser("studio", help="打开本地编辑器")
+    studio.add_argument("--port", type=int, default=0, help="本地端口，默认自动选择")
+    studio.add_argument("--no-browser", action="store_true", help="仅显示地址，不自动打开浏览器")
     check = commands.add_parser("outline", help="列出页型和标题")
     check.add_argument("source", type=Path)
     render = commands.add_parser("render", help="将大纲导出为可编辑的幻灯片")
@@ -27,6 +30,10 @@ def main():
     inspect.add_argument("--page", type=int, default=1)
     args = parser.parse_args()
     try:
+        if args.command in (None, "studio"):
+            from .studio import serve
+
+            return serve(getattr(args, "port", 0), not getattr(args, "no_browser", False))
         if getattr(args, "reference", None):
             from .reference import LIMIT, inspect_reference
 

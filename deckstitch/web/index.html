@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Deckstitch · 页序</title>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/studio.css" />
+    <script defer src="/studio.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand"><img src="/mark.svg" alt="" /><b>Deckstitch</b></div>
+      <div class="dropdown">
+        <button id="file" data-menu="fileMenu">文件 <i data-icon="down"></i></button>
+        <div id="fileMenu" class="menu" hidden>
+          <button id="create">新建空白项目</button>
+          <button id="open">打开项目或 Markdown</button>
+          <button id="save">保存项目 <kbd>Ctrl S</kbd></button>
+          <button id="saveOutline">下载 Markdown 大纲</button>
+          <button id="example">载入《潮汐来信》</button>
+        </div>
+      </div>
+      <input type="file" id="openInput" accept=".md,.txt,.json" hidden />
+      <span class="divider"></span>
+      <input id="name" aria-label="项目名称" maxlength="70" autocomplete="off" value="潮汐来信" />
+      <span id="saved" class="quiet" role="status"></span>
+      <div class="grow"></div>
+      <button id="play" class="border"><i data-icon="play"></i><span>放映</span></button>
+      <div class="dropdown">
+        <button id="export" data-menu="exportMenu" class="primary">
+          <i data-icon="download"></i>导出 <i data-icon="down"></i>
+        </button>
+        <div id="exportMenu" class="menu right" hidden>
+          <button id="pptx">可编辑 PowerPoint <kbd>.pptx</kbd></button>
+          <button id="html">离线放映网页 <kbd>.html</kbd></button>
+          <button id="report">逐页批注清单 <kbd>.md</kbd></button>
+        </div>
+      </div>
+    </header>
+    <div class="workspace">
+      <nav aria-label="幻灯片">
+        <div class="rail-head">
+          <b>页面</b><span id="count"></span><span class="grow"></span>
+          <button id="add" title="添加页面" aria-label="添加页面"><i data-icon="add"></i></button>
+        </div>
+        <div id="film"></div>
+        <div class="rail-foot">
+          <button id="toggle" title="切换单页和总览"><i data-icon="grid"></i><span>页面总览</span></button>
+        </div>
+      </nav>
+      <main>
+        <div class="tools">
+          <button id="undo" aria-label="撤销" title="撤销"><i data-icon="undo"></i></button>
+          <button id="redo" aria-label="重做" title="重做"><i data-icon="redo"></i></button>
+          <span class="divider"></span>
+          <button id="duplicate" title="复制当前页" aria-label="复制当前页"><i data-icon="copy"></i></button>
+          <button id="remove" title="删除当前页" aria-label="删除当前页"><i data-icon="trash"></i></button>
+          <span class="grow"></span><span class="ratio quiet">16 : 9</span>
+          <button id="expand" title="放大预览" aria-label="放大预览"><i data-icon="expand"></i></button>
+        </div>
+        <div id="desk">
+          <div id="canvas" title="双击编辑本页"></div>
+          <div id="grid" hidden></div>
+          <div id="error" role="alert" hidden></div>
+        </div>
+        <div class="paging">
+          <button id="prev" aria-label="上一页"><i data-icon="left"></i></button>
+          <output id="position" aria-live="polite"></output>
+          <button id="next" aria-label="下一页"><i data-icon="right"></i></button>
+        </div>
+        <div class="speaker">
+          <label for="notes"><i data-icon="notes"></i>演讲备注</label>
+          <textarea id="notes" rows="2" placeholder="添加仅自己可见的演讲备注…"></textarea>
+        </div>
+      </main>
+      <aside>
+        <div id="tabs">
+          <button data-tab="edit">内容</button><button data-tab="style" aria-pressed="true">设计</button
+          ><button data-tab="review">批注</button>
+        </div>
+        <div class="pane" id="style">
+          <div class="label"><b>参考稿取色</b><span class="quiet">本机处理</span></div>
+          <button id="drop">
+            <i data-icon="upload"></i
+            ><span>点击或拖入参考稿<small>PPTX · PDF · PNG · JPG · WebP</small></span>
+          </button>
+          <input type="file" id="refInput" accept=".pptx,.pdf,.png,.jpg,.jpeg,.webp" hidden />
+          <div id="refDetails" hidden>
+            <div class="row">
+              <b id="refName"></b
+              ><button id="clearRef" aria-label="移除参考"><i data-icon="close"></i></button>
+            </div>
+            <div class="row" id="refPicker">
+              <label for="refPage">取色页</label><input type="number" min="1" id="refPage" /><span
+                id="total"
+              ></span
+              ><button id="sample">重新取色</button>
+            </div>
+            <div id="sampleColors"></div>
+            <small id="faces"></small>
+          </div>
+          <hr />
+          <div class="label"><b>主题</b><span id="themeName" class="quiet"></span></div>
+          <div id="themes"></div>
+          <hr />
+          <div class="label"><b>配色</b><button id="reset" class="link">还原</button></div>
+          <div id="colors"></div>
+          <div class="label top"><b>封面与页饰</b></div>
+          <div id="motifs" class="seg">
+            <button data-motif="coast">山海</button><button data-motif="fold">折纸</button
+            ><button data-motif="plain">留白</button>
+          </div>
+          <label for="font" class="label top"><b>字体</b></label>
+          <select id="font"></select>
+        </div>
+        <div class="pane" id="edit" hidden>
+          <div class="label"><b>本页大纲</b><span id="kind" class="quiet"></span></div>
+          <textarea id="source" rows="10" spellcheck="false" aria-label="本页大纲"></textarea>
+          <p class="quiet">修改后自动预览。每页写一个标题，添加新页请点左侧的「＋」。</p>
+          <hr />
+          <div class="label"><b>插入格式</b></div>
+          <div id="insert">
+            <button data-line="@ 展览计划"><code>@</code> 小标题</button>
+            <button data-line="- 这里写一个要点"><code>－</code> 列表</button>
+            <button data-line="- 项目名称 | 60%"><code>%</code> 条形图</button>
+            <button data-line="> 一段引语"><code>“</code> 引语</button>
+          </div>
+          <p class="quiet">
+            用 <code># </code> 写封面标题，用 <code>## </code> 写正文标题。条形图和列表每页最多放 6 项。
+          </p>
+          <button id="import" class="border wide"><i data-icon="upload"></i>导入完整大纲</button>
+        </div>
+        <div class="pane" id="review" hidden>
+          <div class="label"><b>审阅进度</b><span id="progressText" class="quiet"></span></div>
+          <progress id="progress"></progress>
+          <label class="label top" for="comment"><b>本页批注</b></label>
+          <textarea id="comment" rows="6" placeholder="记录需要调整的文字、位置或颜色…"></textarea>
+          <label class="check"><input type="checkbox" id="checked" />已核对这一页</label>
+          <p class="quiet">
+            批注保存在项目文件中，不会出现在导出的演示文稿中。改动页面内容或设计会重新打开相应核对项。
+          </p>
+          <button id="pending" class="border wide">跳到下一张未核对页面</button>
+          <hr />
+          <div id="commentList"></div>
+        </div>
+      </aside>
+    </div>
+    <dialog id="theater">
+      <div id="big"></div>
+      <div class="row">
+        <button id="exitPlay"><i data-icon="close"></i>退出</button>
+        <span class="grow"></span>
+        <button id="back" aria-label="上一页"><i data-icon="left"></i></button>
+        <output id="playPosition"></output>
+        <button id="forward" aria-label="下一页"><i data-icon="right"></i></button>
+        <button id="fullscreen" aria-label="全屏"><i data-icon="expand"></i></button>
+      </div>
+    </dialog>
+    <div id="message" role="status" hidden></div>
+  </body>
+</html>
