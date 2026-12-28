@@ -32,6 +32,57 @@ const roles = { paper: "纸张", ink: "文字", accent: "强调", sea: "辅助" 
 const form = "deckstitch/1";
 const fresh = (source) => ({ source, notes: "", comment: "", checked: false });
 const clone = (value) => structuredClone(value);
+const imagePattern = /^[ \t]*!\[([^\]]*)\]\((.+)\)[ \t]*$/m;
+function projectCopy(value) {
+  return {
+    ...value,
+    theme: { ...value.theme },
+    pages: value.pages.map((page) => ({ ...page })),
+    assets: { ...value.assets },
+  };
+}
+function usedPhotos(project) {
+  const keys = project.pages.map((page) => page.source.match(imagePattern)?.[2]?.trim()).filter(Boolean);
+  return Object.fromEntries(
+    keys.filter((key) => Object.hasOwn(project.assets || {}, key)).map((key) => [key, project.assets[key]]),
+  );
+}
+function serialize(project, indent) {
+  return JSON.stringify({ ...project, assets: usedPhotos(project) }, null, indent);
+}
+async function attachPhoto(file) {
+  if (!file) return;
+  const page = here();
+  try {
+    if (file.size > 16 * 1024 ** 2) throw new Error("请使用 16 MiB 以内的配图");
+    if (/^\s*[-\u003e] /m.test(page.source)) throw new Error("请在封面或纯文字页添加配图");
+    const response = await request("photo", file);
+    const { uri } = await response.json();
+    if (here() !== page) return toast("已切换页面，请在目标页重新选择图片");
+    const current = page.source.match(imagePattern);
+    const alt = current?.[1] || "配图";
+    const name =
+      "figure-" + crypto.randomUUID().slice(0, 8) + (uri.startsWith("data:image/png") ? ".png" : ".jpg");
+    const marker = "![" + alt + "](" + name + ")";
+    const source = current
+      ? page.source.replace(imagePattern, () => marker)
+      : page.source.trimEnd() + "\n" + marker;
+    const next = projectCopy(doc);
+    next.pages[pos].source = source;
+    next.assets[name] = uri;
+    if (serialize(next).length > 29 * 1024 ** 2) throw new Error("配图总量过大，请缩小后再试");
+    checkpoint();
+    page.source = source;
+    page.checked = false;
+    doc.assets = usedPhotos(next);
+    $("source").value = source;
+    schedule();
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    $("photoInput").value = "";
+  }
+}
 const number = (i) => String(i + 1).padStart(2, "0");
 const here = () => doc.pages[pos];
 const undo = [],
@@ -98,21 +149,26 @@ function payload(project = doc) {
     if (/^\s*\?\?\? /m.test(page.source))
       throw new Error("请将第 " + (index + 1) + " 页的备注写入下方演讲备注区");
   }
-  return { source: markdown(project), theme: project.theme };
+  return { source: markdown(project), theme: project.theme, assets: usedPhotos(project) };
 }
 function status() {
   $("undo").disabled = !undo.length;
   $("redo").disabled = !redo.length;
-  const snapshot = JSON.stringify(doc);
+  const snapshot = serialize(doc);
   $("saved").textContent = snapshot === savePoint ? "已保存项目" : "未保存到文件";
   try {
     sessionStorage.setItem(form, snapshot);
     if (snapshot !== savePoint) $("saved").textContent = "已暂存于此标签页";
-  } catch {}
+  } catch {
+    try {
+      sessionStorage.removeItem(form);
+    } catch {}
+    $("saved").textContent = snapshot === savePoint ? "已保存项目" : "请保存项目到文件";
+  }
 }
 function checkpoint(field = "") {
   if (!field || field !== lastField || Date.now() - lastTime > 800) {
-    undo.push({ doc: clone(doc), pos });
+    undo.push({ doc: projectCopy(doc), pos });
     if (undo.length > 40) undo.shift();
   }
   lastField = field;
@@ -121,7 +177,7 @@ function checkpoint(field = "") {
 }
 function travel(from, to) {
   if (!from.length) return;
-  to.push({ doc: clone(doc), pos });
+  to.push({ doc: projectCopy(doc), pos });
   ({ doc, pos } = from.pop());
   lastField = "";
   restoreUI();
@@ -236,6 +292,7 @@ function select(index, scroll = true) {
   overview = false;
   pos = Math.min(doc.pages.length - 1, Math.max(0, index));
   $("source").value = here().source;
+  $("discardPhoto").hidden = !imagePattern.test(here().source);
   $("notes").value = here().notes;
   $("comment").value = here().comment;
   draw();
@@ -244,6 +301,7 @@ function select(index, scroll = true) {
   }
 }
 function schedule(delay = 0) {
+  $("discardPhoto").hidden = !imagePattern.test(here().source);
   status();
   $("error").hidden = true;
   $("play").disabled = $("expand").disabled = $("export").disabled = true;
@@ -431,8 +489,8 @@ function download(value, extension) {
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
 function save() {
-  download(JSON.stringify(doc, null, 2), ".deck.json");
-  savePoint = JSON.stringify(doc);
+  download(serialize(doc, 2), ".deck.json");
+  savePoint = serialize(doc);
   status();
 }
 async function output(type) {
@@ -475,10 +533,10 @@ async function loadProject(project, saved = false) {
     checkpoint();
     clearSample();
   }
-  doc = clone(project);
+  doc = projectCopy(project);
   pos = 0;
   defaultTheme = clone(doc.theme);
-  savePoint = saved ? JSON.stringify(doc) : "";
+  savePoint = saved ? serialize(doc) : "";
   restoreUI();
 }
 function blank(name, pages, themeName) {
@@ -490,7 +548,7 @@ function example() {
 async function openFile(file) {
   if (!file) return;
   try {
-    if (file.size > 3 * 1024 * 1024) throw new Error("项目文件或大纲过大");
+    if (file.size > 32 * 1024 * 1024) throw new Error("项目文件或大纲过大");
     const text = await file.text();
     if (file.name.toLowerCase().endsWith(".json")) {
       await loadProject(JSON.parse(text), true);
@@ -559,7 +617,10 @@ function bind() {
     tab("edit");
   };
   $("save").onclick = save;
-  $("saveOutline").onclick = () => download(markdown(), ".md");
+  $("saveOutline").onclick = () => {
+    if (Object.keys(usedPhotos(doc)).length) toast("Markdown 仅保留图片标记，保存项目可一并保留图片。");
+    download(markdown(), ".md");
+  };
   $("example").onclick = example;
   $("open").onclick = $("import").onclick = () => $("openInput").click();
   $("openInput").onchange = (e) => openFile(e.target.files[0]);
@@ -625,6 +686,13 @@ function bind() {
       const i = (pos + n) % doc.pages.length;
       if (!doc.pages[i].checked) return select(i);
     }
+  };
+  $("photo").onclick = () => $("photoInput").click();
+  $("photoInput").onchange = (event) => attachPhoto(event.target.files[0]);
+  $("discardPhoto").onclick = () => {
+    const content = here().source.replace(imagePattern, "").trim();
+    $("source").value = content;
+    textEdit("source", content);
   };
   $("drop").onclick = () => $("refInput").click();
   $("refInput").onchange = (event) => sample(event.target.files[0], 1);

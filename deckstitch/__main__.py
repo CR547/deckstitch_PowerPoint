@@ -28,7 +28,7 @@ def main():
     render = commands.add_parser("render", help="将大纲导出为可编辑的幻灯片")
     render.add_argument("source", type=Path)
     render.add_argument("-o", "--output", required=True, type=Path)
-    render.add_argument("--style", choices=STYLES, default="蓝图")
+    render.add_argument("--style", choices=STYLES)
     render.add_argument("--reference", type=Path, help="取色参考图、PDF 或 PPTX")
     render.add_argument("--page", type=int, default=1, help="参考页码，从 1 开始")
     inspect = commands.add_parser("inspect", help="读取参考稿的配色与字体")
@@ -75,7 +75,14 @@ def main():
             if args.command == "inspect":
                 print(json.dumps(sample, ensure_ascii=False, indent=2))
                 return
-        slides = parse(args.source.read_text("utf-8-sig"))
+        text = args.source.read_text("utf-8-sig")
+        project = None
+        if args.source.suffix.lower() == ".json":
+            from .studio import unpack
+
+            project = unpack(json.loads(text))
+            text = project["source"]
+        slides = parse(text)
         if args.command == "outline":
             for number, slide in enumerate(slides, 1):
                 print(f"{number:02}  {slide.kind:6}  {slide.title}")
@@ -84,13 +91,21 @@ def main():
 
         if args.output.suffix.lower() not in (".html", ".pptx"):
             raise ValueError("输出文件需要 .html 或 .pptx 扩展名")
-        style = dict(STYLES[args.style])
+        from .photos import load_pictures
+
+        if project:
+            pictures = load_pictures(slides, assets=project["assets"])
+        else:
+            pictures = load_pictures(slides, folder=args.source.parent)
+        style = dict(
+            project["theme"] if project and not args.style else STYLES[args.style or "蓝图"]
+        )
         if args.reference:
             style.update({k: sample["theme"][k] for k in ("ink", "paper", "accent", "sea")})
         from .preview import presentation_html
 
         writer = presentation_html if args.output.suffix.lower() == ".html" else powerpoint
-        data = writer(compose_all(slides, Theme.load(style)))
+        data = writer(compose_all(slides, Theme.load(style), pictures))
         write_new(args.output, data)
         print(f"{len(slides)} 页 · {args.output}")
     except (ValueError, OSError) as error:

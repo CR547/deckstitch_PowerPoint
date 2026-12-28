@@ -119,6 +119,11 @@
           <textarea id="source" rows="10" spellcheck="false" aria-label="本页大纲"></textarea>
           <p class="quiet">修改后自动预览。每页写一个标题，添加新页请点左侧的「＋」。</p>
           <hr />
+          <div class="label"><b>页面配图</b><button id="discardPhoto" class="link" hidden>移除</button></div>
+          <input type="file" accept="image/png,image/jpeg,image/webp" id="photoInput" hidden />
+          <button id="photo" class="border wide"><i data-icon="upload"></i>选择图片</button>
+          <p class="quiet">封面或文字页可添加一张图。编辑图片标记中的方括号可修改替代文字。</p>
+          <hr />
           <div class="label"><b>插入格式</b></div>
           <div id="insert">
             <button data-line="@ 展览计划"><code>@</code> 小标题</button>

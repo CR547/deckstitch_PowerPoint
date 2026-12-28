@@ -8,6 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from .layout import compose_all
 from .outline import parse, split_pages
+from .photos import MAX_INPUT, load_pictures, normalize
 from .powerpoint import powerpoint
 from .preview import presentation_html, svg
 from .reference import LIMIT, inspect_reference
@@ -33,6 +34,32 @@ def editor_pages(source):
     return result
 
 
+def unpack(project):
+    """Convert a saved browser project into the same input consumed by the CLI."""
+    if not isinstance(project, dict) or project.get("format") != "deckstitch/1":
+        raise ValueError("无法识别这个项目")
+    pages = project.get("pages")
+    if not isinstance(pages, list) or not 1 <= len(pages) <= 100:
+        raise ValueError("需要 1 至 100 页")
+    chunks = []
+    for page in pages:
+        if (
+            not isinstance(page, dict)
+            or not isinstance(page.get("source"), str)
+            or not isinstance(page.get("notes"), str)
+        ):
+            raise ValueError("页面内容或备注格式无效")
+        notes = ["??? " + line for line in page["notes"].splitlines() if line.strip()]
+        chunks.append("\n".join([page["source"].strip(), *notes]))
+    if len(split_pages("\n\n---\n\n".join(chunks))) != len(pages):
+        raise ValueError("项目内单页不能再分页")
+    return {
+        "source": "\n\n---\n\n".join(chunks),
+        "theme": project.get("theme", {}),
+        "assets": project.get("assets", {}),
+    }
+
+
 def encode(data):
     return ("application/json; charset=utf-8", json.dumps(data, ensure_ascii=False).encode())
 
@@ -43,7 +70,8 @@ def generate(path, data):
     if path == "/api/parse":
         return encode(editor_pages(data["source"]))
     slides = parse(data["source"])
-    pages = compose_all(slides, Theme.load(data.get("theme", {})))
+    pictures = load_pictures(slides, assets=data.get("assets"))
+    pages = compose_all(slides, Theme.load(data.get("theme", {})), pictures)
     if path == "/api/preview":
         return encode(
             [
@@ -108,6 +136,7 @@ class StudioHandler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         if url.path not in (
             "/api/reference",
+            "/api/photo",
             "/api/preview",
             "/api/parse",
             "/api/html",
@@ -115,12 +144,14 @@ class StudioHandler(BaseHTTPRequestHandler):
         ):
             return self.send_error(404)
         try:
-            limit = LIMIT if url.path == "/api/reference" else 2 * 1024**2
+            limit = MAX_INPUT if url.path == "/api/photo" else LIMIT
             length = int(self.headers.get("Content-Length", "0"))
             if not 0 < length <= limit:
                 raise ValueError(f"请提交小于等于 {limit // 1024**2} MiB 的非空文件")
             raw = self.rfile.read(length)
-            if url.path == "/api/reference":
+            if url.path == "/api/photo":
+                result = encode({"uri": normalize(raw).uri()})
+            elif url.path == "/api/reference":
                 page = int(parse_qs(url.query).get("page", ["1"])[0])
                 result = encode(inspect_reference(raw, page))
             else:

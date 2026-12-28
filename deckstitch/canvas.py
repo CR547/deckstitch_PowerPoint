@@ -4,6 +4,8 @@ import re
 from dataclasses import dataclass, field
 from unicodedata import combining, east_asian_width
 
+from .photos import Photo
+
 WIDTH, HEIGHT = 1280, 720
 
 
@@ -73,19 +75,33 @@ class Shape:
     points: tuple
 
 
+@dataclass(frozen=True)
+class Picture:
+    photo: Photo
+    alt: str
+    frame: tuple[int, int, int, int]
+
+
 @dataclass
 class Canvas:
     background: str
     font: str
     title: str
     notes: str
-    elements: list[Text | Shape] = field(default_factory=list)
+    elements: list[Text | Shape | Picture] = field(default_factory=list)
 
     def box(self, x, y, w, h, color, *, oval=False):
         self.elements.append(Shape("ellipse" if oval else "rect", color, (x, y, w, h)))
 
     def polygon(self, points, color):
         self.elements.append(Shape("polygon", color, tuple(points)))
+
+    def picture(self, photo, alt, x, y, width, height):
+        factor = min(width / photo.width, height / photo.height)
+        w, h = max(1, round(photo.width * factor)), max(1, round(photo.height * factor))
+        self.elements.append(
+            Picture(photo, alt, (x + (width - w) // 2, y + (height - h) // 2, w, h))
+        )
 
     def text(self, name, text, x, y, w, h, size, color, *, bold=False, minimum=18, center=False):
         if not text:

@@ -7,6 +7,7 @@ from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 from pptx import Presentation
 
@@ -96,6 +97,23 @@ def exercise(page, folder):
     expect(page.locator(".thumb")).to_have_count(7)
     page.reload()
     expect(page.locator(".thumb")).to_have_count(7)
+    photo = folder / "test.png"
+    Image.new("RGB", (400, 300), "#0B6F70").save(photo)
+    page.locator('[data-tab="edit"]').click()
+    select("photoInput").set_input_files(photo)
+    expect(select("canvas").locator("image")).to_have_count(1)
+    project = download("file", "save")
+    assert len(json.loads(project.read_text("utf-8"))["assets"]) == 1
+    select("discardPhoto").click()
+    expect(select("canvas").locator("image")).to_have_count(0)
+    select("openInput").set_input_files(project)
+    expect(select("canvas").locator("image")).to_have_count(1)
+    output = download("export", "pptx")
+    assert any(shape.name == "配图" for shape in Presentation(str(output)).slides[0].shapes)
+    select("discardPhoto").click()
+    expect(select("canvas").locator("image")).to_have_count(0)
+    without = download("file", "save")
+    assert not json.loads(without.read_text("utf-8"))["assets"]
 
 
 def main(channel):

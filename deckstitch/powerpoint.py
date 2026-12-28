@@ -9,7 +9,7 @@ from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE, PP_ALIGN
 from pptx.oxml.xmlchemy import OxmlElement
 from pptx.util import Emu, Pt
 
-from .canvas import HEIGHT, WIDTH, Text
+from .canvas import HEIGHT, WIDTH, Picture, Text
 
 UNIT = 9525  # EMU per pixel at 96 dpi
 
@@ -76,6 +76,12 @@ def powerpoint(canvases) -> bytes:
         for element in page.elements:
             if isinstance(element, Text):
                 draw_text(slide.shapes, element, page.font)
+            elif isinstance(element, Picture):
+                picture = slide.shapes.add_picture(
+                    BytesIO(element.photo.data), *(unit(v) for v in element.frame)
+                )
+                picture._element.nvPicPr.cNvPr.set("descr", element.alt)
+                picture.name = "配图"
             else:
                 draw_geometry(slide.shapes, element)
         if page.notes:

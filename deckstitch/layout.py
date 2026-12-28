@@ -123,11 +123,13 @@ def footer(c, t):
             c.polygon([*wave, (WIDTH, HEIGHT), (0, HEIGHT)], mix(t.paper, t.sea, tone))
 
 
-def compose(slide, t: Theme) -> Canvas:
+def compose(slide, t: Theme, pictures=None) -> Canvas:
     quote = slide.kind == "quote"
     bg, ink = (t.ink, t.paper) if quote else (t.paper, t.ink)
     c = Canvas(bg, t.font, slide.title, slide.notes)
-    narrow = slide.kind == "cover" and t.motif != "plain"
+    if slide.image and slide.image not in (pictures or {}):
+        raise ValueError(f"缺少配图 {slide.image}")
+    narrow = slide.kind == "cover" and (t.motif != "plain" or slide.image)
     width = 516 if narrow else 1120
     if slide.tag:
         c.box(80, 69, 15, 15, t.accent)
@@ -135,7 +137,9 @@ def compose(slide, t: Theme) -> Canvas:
             "题签", slide.tag, 110, 52, width - 30, 48, 19, ink, bold=True, minimum=16, center=True
         )
     if slide.kind == "cover":
-        if t.motif == "coast":
+        if slide.image:
+            c.picture(pictures[slide.image], slide.alt, 632, 48, 600, 624)
+        elif t.motif == "coast":
             coast(c, t)
         elif t.motif == "fold":
             folds(c, t)
@@ -167,6 +171,14 @@ def compose(slide, t: Theme) -> Canvas:
         return c
     c.text("标题", slide.title, 78, 120, 1120, 112, 61, ink, bold=True, minimum=32, center=True)
     if slide.kind == "text":
+        if slide.image:
+            if slide.body:
+                c.box(80, 260, 72, 5, t.accent)
+                c.text("正文", slide.body, 80, 293, 462, 345, 31, ink, minimum=20)
+                c.picture(pictures[slide.image], slide.alt, 573, 247, 627, 409)
+            else:
+                c.picture(pictures[slide.image], slide.alt, 80, 238, 1120, 418)
+            return c
         c.box(80, 260, 72, 5, t.accent)
         c.text(
             "正文",
@@ -211,11 +223,11 @@ def compose(slide, t: Theme) -> Canvas:
     return c
 
 
-def compose_all(slides, theme):
+def compose_all(slides, theme, pictures=None):
     canvases = []
     for index, slide in enumerate(slides, 1):
         try:
-            canvases.append(compose(slide, theme))
+            canvases.append(compose(slide, theme, pictures))
         except ValueError as error:
             raise ValueError(f"第 {index} 页 · {error}") from error
     return canvases

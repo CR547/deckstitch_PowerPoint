@@ -4,7 +4,7 @@ from html import escape
 from pathlib import Path
 from string import Template
 
-from .canvas import HEIGHT, WIDTH, Text
+from .canvas import HEIGHT, WIDTH, Picture, Text
 
 
 def svg(page):
@@ -23,6 +23,11 @@ def svg(page):
                     f'<text x="{item.x}" y="{baseline:.2f}" font-size="{item.size}" '
                     f'font-weight="{weight}" xml:space="preserve" fill="{item.color}">{escape(line)}</text>'
                 )
+        elif isinstance(item, Picture):
+            x, y, w, h = item.frame
+            markup.append(
+                f'<image x="{x}" y="{y}" width="{w}" height="{h}" aria-label="{escape(item.alt)}" href="{item.photo.uri()}"/>'
+            )
         elif item.kind == "polygon":
             coords = " ".join(f"{x},{y}" for x, y in item.points)
             markup.append(f'<polygon points="{coords}" fill="{item.color}"/>')

@@ -13,10 +13,12 @@ class Slide:
     items: tuple[str, ...] = ()
     values: tuple[float, ...] = ()
     notes: str = ""
+    image: str = ""
+    alt: str = ""
 
 
 def parse_page(source: str) -> Slide:
-    title = tag = ""
+    title = tag = image = alt = ""
     cover = False
     body, notes, items, values, quotes = [], [], [], [], []
     for raw in source.strip().splitlines():
@@ -28,6 +30,11 @@ def parse_page(source: str) -> Slide:
                 raise ValueError("每页只放一个标题，换页请单独写一行 ---")
             cover = line.startswith("# ")
             title = line.split(maxsplit=1)[1]
+        elif line.startswith("!["):
+            match = re.fullmatch(r"!\[([^\]]*)\]\((.+)\)", line)
+            if not match or not match[2].strip() or image:
+                raise ValueError("每页可配一张图片，单独一行写 ![说明](图片文件名)")
+            alt, image = match[1].strip(), match[2].strip()
         elif line.startswith("@ "):
             if tag:
                 raise ValueError("每页只能有一条 @ 题签")
@@ -56,6 +63,8 @@ def parse_page(source: str) -> Slide:
         raise ValueError("同一页的各项须全部带百分比，或全部使用普通列表")
     if items and quotes:
         raise ValueError("请将列表和引语分为两页")
+    if image and (items or quotes):
+        raise ValueError("图片可放在封面或纯文字页面，请将图表、列表或引语分到另一页")
     if cover and (items or quotes):
         raise ValueError("封面只放标题和副标题，正文页请用 ## 开头")
     if quotes:
@@ -67,7 +76,9 @@ def parse_page(source: str) -> Slide:
         kind = "list"
     else:
         kind = "cover" if cover else "text"
-    return Slide(title, kind, tag, "\n".join(body), tuple(items), tuple(values), "\n".join(notes))
+    return Slide(
+        title, kind, tag, "\n".join(body), tuple(items), tuple(values), "\n".join(notes), image, alt
+    )
 
 
 def split_pages(text: str) -> list[str]:
